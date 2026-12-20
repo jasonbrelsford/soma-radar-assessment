@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Core Principles of Soma's AT Training — Radar Self-Assessment</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --text: #1f2933;
+      --muted: #52606d;
+      --border: #d9e2ec;
+      --student: #0f766e;
+      --student-fill: rgba(15, 118, 110, 0.22);
+      --instructor: #d97706;
+      --instructor-fill: rgba(217, 119, 6, 0.20);
+      --accent: #0f766e;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px 40px;
+      display: grid;
+      grid-template-columns: minmax(340px, 1.35fr) minmax(290px, 0.9fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      background: #eef2f1;
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+    .toggle-btn .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .toggle-btn.active[data-mode="student"] {
+      background: #ffffff;
+      color: var(--student);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .toggle-btn.active[data-mode="instructor"] {
+      background: #ffffff;
+      color: var(--instructor);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .overlay-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 0;
+    }
+    canvas#radarCanvas {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .ring-guide {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      justify-content: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .ring-guide strong { color: var(--text); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #f3f6f5; border-color: #bcccdc; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #0d625b; border-color: #0d625b; }
+    .btn-full { grid-column: 1 / -1; }
+
+    .section-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 16px 0 8px;
+    }
+
+    .scores-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-bottom: 12px;
+    }
+    .scores-table th, .scores-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #edf2f7;
+      text-align: left;
+    }
+    .scores-table th { color: var(--muted); font-weight: 600; }
+    .scores-table td.num { text-align: center; font-weight: 600; width: 42px; }
+    .scores-table td.s-col { color: var(--student); }
+    .scores-table td.i-col { color: var(--instructor); }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fafbfa;
+      margin-top: 12px;
+    }
+    details summary {
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+    label.field {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.84rem;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2933;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body { background: #fff; }
+      header { padding-top: 0; }
+      .mode-bar, .side-panel, .toast { display: none !important; }
+      .container { grid-template-columns: 1fr; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 id="chartTitleDisplay">Core Principles of Soma's AT Training</h1>
+      <p>Click or tap any concentric ring along a spoke to place your dot. Share via URL—no database required.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="mode-bar">
+        <div class="toggle-group" role="tablist" aria-label="Assessment mode">
+          <button class="toggle-btn active" data-mode="student" type="button">
+            <span class="dot" style="background: var(--student);"></span> Student Self-Assessment
+          </button>
+          <button class="toggle-btn" data-mode="instructor" type="button">
+            <span class="dot" style="background: var(--instructor);"></span> Instructor Overlay
+          </button>
+        </div>
+        <label class="overlay-check">
+          <input type="checkbox" id="showOverlayToggle" checked />
+          Show both layers
+        </label>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="radarCanvas" width="760" height="720" aria-label="Interactive radar self-assessment wheel"></canvas>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item">
+          <span class="legend-swatch" style="background: var(--student);"></span> Student Self-Assessment
+        </span>
+        <span class="legend-item">
+          <span class="legend-swatch" style="background: var(--instructor);"></span> Instructor Overlay
+        </span>
+      </div>
+
+      <div class="ring-guide" id="ringGuide"></div>
+    </section>
+
+    <aside class="card side-panel">
+      <div class="actions">
+        <button class="btn btn-primary btn-full" id="copyLinkBtn" type="button">Copy Shareable Link</button>
+        <button class="btn" id="downloadPngBtn" type="button">Download PNG</button>
+        <button class="btn" id="printBtn" type="button">Print / PDF</button>
+        <button class="btn" id="resetActiveBtn" type="button">Clear Active Layer</button>
+        <button class="btn" id="resetAllBtn" type="button">Reset All</button>
+      </div>
+
+      <div class="section-title">Current Ratings</div>
+      <table class="scores-table">
+        <thead>
+          <tr>
+            <th>Element</th>
+            <th style="text-align:center;">Stu</th>
+            <th style="text-align:center;">Ins</th>
+          </tr>
+        </thead>
+        <tbody id="scoresBody"></tbody>
+      </table>
+
+      <details>
+        <summary>Customize Elements &amp; Rings</summary>
+        <label class="field" for="titleInput">Assessment Title</label>
+        <input type="text" id="titleInput" />
+
+        <label class="field" for="elementsInput">Spoke Elements (one per line)</label>
+        <textarea id="elementsInput"></textarea>
+
+        <label class="field" for="levelsInput">Concentric Rings (inner to outer, one per line)</label>
+        <textarea id="levelsInput"></textarea>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;" id="applyConfigBtn" type="button">Apply Changes</button>
+      </details>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast">Copied shareable link to clipboard</div>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      title: "Core Principles of Soma's AT Training",
+      elements: [
+        "Awareness",
+        "Inhibition",
+        "Direction",
+        "Primary Control",
+        "Means-whereby (Process)",
+        "End Gaining",
+        "Sensory Appreciation / Faulty Sensory Perception",
+        "The Whole Self",
+        "Unified Field of Attention",
+        "Thought Affects Use & Functioning"
+      ],
+      levels: [
+        "Conceptualize (Year 1)",
+        "Experience (First year)",
+        "Embody (First year)",
+        "Sense in others (Second year)",
+        "Teach (Third year)"
+      ]
+    };
+
+    let config = structuredClone(DEFAULT_CONFIG);
+    let studentScores = new Array(config.elements.length).fill(0);
+    let instructorScores = new Array(config.elements.length).fill(0);
+    let activeMode = "student";
+    let showOverlay = true;
+    let hoverTarget = null;
+
+    const canvas = document.getElementById("radarCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2 + 8;
+    const maxRadius = 215;
+
+    function loadFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get("t");
+      const e = params.get("e");
+      const l = params.get("l");
+      const s = params.get("s") || params.get("scores");
+      const i = params.get("i");
+
+      if (t) config.title = t;
+      if (e) config.elements = e.split("|").map(x => x.trim()).filter(Boolean);
+      if (l) config.levels = l.split("|").map(x => x.trim()).filter(Boolean);
+
+      studentScores = new Array(config.elements.length).fill(0);
+      instructorScores = new Array(config.elements.length).fill(0);
+
+      if (s) {
+        s.split(",").forEach((val, idx) => {
+          const n = parseInt(val, 10);
+          if (idx < studentScores.length && !Number.isNaN(n)) {
+            studentScores[idx] = Math.max(0, Math.min(config.levels.length, n));
+          }
+        });
+      }
+      if (i) {
+        i.split(",").forEach((val, idx) => {
+          const n = parseInt(val, 10);
+          if (idx < instructorScores.length && !Number.isNaN(n)) {
+            instructorScores[idx] = Math.max(0, Math.min(config.levels.length, n));
+          }
+        });
+      }
+    }
+
+    function buildShareURL() {
+      const params = new URLSearchParams();
+      if (config.title !== DEFAULT_CONFIG.title) params.set("t", config.title);
+      if (JSON.stringify(config.elements) !== JSON.stringify(DEFAULT_CONFIG.elements)) {
+        params.set("e", config.elements.join("|"));
+      }
+      if (JSON.stringify(config.levels) !== JSON.stringify(DEFAULT_CONFIG.levels)) {
+        params.set("l", config.levels.join("|"));
+      }
+      params.set("s", studentScores.join(","));
+      if (instructorScores.some(v => v > 0)) {
+        params.set("i", instructorScores.join(","));
+      }
+      return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    }
+
+    function wrapText(text, maxWidth) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function angleForIndex(idx) {
+      return -Math.PI / 2 + (idx * 2 * Math.PI) / config.elements.length;
+    }
+
+    function radiusForLevel(level) {
+      return (level / config.levels.length) * maxRadius;
+    }
+
+    function drawLayer(scores, strokeColor, fillColor, drawDots) {
+      const hasAny = scores.some(v => v > 0);
+      if (!hasAny) return;
+
+      ctx.save();
+      ctx.beginPath();
+      for (let idx = 0; idx < config.elements.length; idx++) {
+        const angle = angleForIndex(idx);
+        const r = radiusForLevel(scores[idx]);
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      if (drawDots) {
+        for (let idx = 0; idx < config.elements.length; idx++) {
+          if (scores[idx] <= 0) continue;
+          const angle = angleForIndex(idx);
+          const r = radiusForLevel(scores[idx]);
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          ctx.beginPath();
+          ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = strokeColor;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const nLevels = config.levels.length;
+      const nElements = config.elements.length;
+
+      for (let ring = nLevels; ring >= 1; ring--) {
+        const r = radiusForLevel(ring);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = ring % 2 === 0 ? "#fbfcfc" : "#f4f6f5";
+        ctx.fill();
+        ctx.strokeStyle = ring === nLevels ? "#9fb3c8" : "#cbd5e1";
+        ctx.lineWidth = ring === nLevels ? 1.6 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(ring), cx + 6, cy - r + 10);
+      }
+
+      for (let idx = 0; idx < nElements; idx++) {
+        const angle = angleForIndex(idx);
+        const xEnd = cx + Math.cos(angle) * maxRadius;
+        const yEnd = cy + Math.sin(angle) * maxRadius;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(xEnd, yEnd);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      const showStudent = activeMode === "student" || showOverlay;
+      const showInstructor = activeMode === "instructor" || showOverlay;
+
+      if (showStudent) {
+        drawLayer(studentScores, "#0f766e", "rgba(15, 118, 110, 0.22)", true);
+      }
+      if (showInstructor) {
+        drawLayer(instructorScores, "#d97706", "rgba(217, 119, 6, 0.20)", true);
+      }
+
+      if (hoverTarget) {
+        const angle = angleForIndex(hoverTarget.index);
+        const r = radiusForLevel(hoverTarget.ring);
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = activeMode === "student" ? "rgba(15, 118, 110, 0.35)" : "rgba(217, 119, 6, 0.35)";
+        ctx.fill();
+        ctx.strokeStyle = activeMode === "student" ? "#0f766e" : "#d97706";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      ctx.font = "600 12.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillStyle = "#1f2933";
+      for (let idx = 0; idx < nElements; idx++) {
+        const angle = angleForIndex(idx);
+        const labelRadius = maxRadius + 24;
+        const lx = cx + Math.cos(angle) * labelRadius;
+        const ly = cy + Math.sin(angle) * labelRadius;
+        const cos = Math.cos(angle);
+
+        if (Math.abs(cos) < 0.18) ctx.textAlign = "center";
+        else if (cos > 0) ctx.textAlign = "left";
+        else ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        const lines = wrapText(config.elements[idx], 130);
+        const lineHeight = 15;
+        const startY = ly - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((line, lIdx) => {
+          ctx.fillText(line, lx, startY + lIdx * lineHeight);
+        });
+      }
+    }
+
+    function getCanvasCoords(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (evt.clientX - rect.left) * scaleX,
+        y: (evt.clientY - rect.top) * scaleY
+      };
+    }
+
+    function hitTest(x, y) {
+      const dx = x - cx;
+      const dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius + 30) return null;
+
+      let angle = Math.atan2(dy, dx) + Math.PI / 2;
+      if (angle < 0) angle += Math.PI * 2;
+      const step = (2 * Math.PI) / config.elements.length;
+      const index = Math.round(angle / step) % config.elements.length;
+
+      const rawRing = Math.round((dist / maxRadius) * config.levels.length);
+      const ring = Math.max(1, Math.min(config.levels.length, rawRing));
+      return { index, ring };
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      const { x, y } = getCanvasCoords(e);
+      hoverTarget = hitTest(x, y);
+      draw();
+    });
+    canvas.addEventListener("mouseleave", () => {
+      hoverTarget = null;
+      draw();
+    });
+    canvas.addEventListener("click", (e) => {
+      const { x, y } = getCanvasCoords(e);
+      const target = hitTest(x, y);
+      if (!target) return;
+      const arr = activeMode === "student" ? studentScores : instructorScores;
+      arr[target.index] = arr[target.index] === target.ring ? 0 : target.ring;
+      updateUI();
+      draw();
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function updateUI() {
+      document.getElementById("chartTitleDisplay").textContent = config.title;
+      document.getElementById("titleInput").value = config.title;
+      document.getElementById("elementsInput").value = config.elements.join("\n");
+      document.getElementById("levelsInput").value = config.levels.join("\n");
+
+      const guide = document.getElementById("ringGuide");
+      guide.innerHTML = config.levels
+        .map((lvl, idx) => `<span><strong>${idx + 1}:</strong> ${lvl}</span>`)
+        .join("");
+
+      const tbody = document.getElementById("scoresBody");
+      tbody.innerHTML = config.elements
+        .map((el, idx) => `
+          <tr>
+            <td>${el}</td>
+            <td class="num s-col">${studentScores[idx] || "—"}</td>
+            <td class="num i-col">${instructorScores[idx] || "—"}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    document.querySelectorAll(".toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".toggle-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = btn.dataset.mode;
+        draw();
+      });
+    });
+
+    document.getElementById("showOverlayToggle").addEventListener("change", (e) => {
+      showOverlay = e.target.checked;
+      draw();
+    });
+
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      const url = buildShareURL();
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Shareable link copied to clipboard");
+      } catch {
+        prompt("Copy this shareable link:", url);
+      }
+    });
+
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "soma-radar-assessment.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("resetActiveBtn").addEventListener("click", () => {
+      if (activeMode === "student") studentScores.fill(0);
+      else instructorScores.fill(0);
+      updateUI();
+      draw();
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      studentScores.fill(0);
+      instructorScores.fill(0);
+      updateUI();
+      draw();
+    });
+
+    document.getElementById("applyConfigBtn").addEventListener("click", () => {
+      const newTitle = document.getElementById("titleInput").value.trim() || DEFAULT_CONFIG.title;
+      const newElements = document.getElementById("elementsInput").value.split("\n").map(s => s.trim()).filter(Boolean);
+      const newLevels = document.getElementById("levelsInput").value.split("\n").map(s => s.trim()).filter(Boolean);
+      if (newElements.length < 3 || newLevels.length < 2) {
+        showToast("Please enter at least 3 elements and 2 rings");
+        return;
+      }
+      config = { title: newTitle, elements: newElements, levels: newLevels };
+      studentScores = new Array(newElements.length).fill(0);
+      instructorScores = new Array(newElements.length).fill(0);
+      updateUI();
+      draw();
+      showToast("Chart updated");
+    });
+
+    loadFromURL();
+    updateUI();
+    draw();
+  </script>
+</body>
+</html>
